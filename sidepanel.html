@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spidey Sense</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    /* Side panel specific styles - wider layout */
+    body {
+      width: 100%;
+      max-width: none;
+    }
+    .container {
+      width: 100%;
+      max-width: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🕷️ Spidey Sense</h1>
+      <p class="subtitle">Your AI Research Analyst</p>
+    </header>
+
+    <div class="controls">
+      <button id="scanBtn" class="btn btn-primary">
+        <span class="btn-icon">🔍</span>
+        Scan This Page
+      </button>
+      <button id="researchBtn" class="btn btn-icon-only" title="Research Sessions">
+        <span class="btn-icon">🧠</span>
+      </button>
+      <button id="settingsBtn" class="btn btn-icon-only" title="Settings">
+        <span class="btn-icon">⚙️</span>
+      </button>
+    </div>
+
+    <!-- Research Sessions Panel -->
+    <div id="researchPanel" class="research-panel hidden">
+      <div class="panel-header">
+        <h3>🧠 Research Sessions</h3>
+        <button id="closeResearch" class="btn-close">✕</button>
+      </div>
+      
+      <div class="research-stats">
+        <div class="stat-item">
+          <span class="stat-value" id="currentSessionPages">0</span>
+          <span class="stat-label">Pages This Session</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="currentSessionTime">0m</span>
+          <span class="stat-label">Session Duration</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="totalSessions">0</span>
+          <span class="stat-label">Total Sessions</span>
+        </div>
+      </div>
+
+      <div class="research-tabs">
+        <button class="tab-btn active" data-tab="current">Current Session</button>
+        <button class="tab-btn" data-tab="history">History</button>
+        <button class="tab-btn" data-tab="map">Knowledge Map</button>
+      </div>
+
+      <!-- Current Session Tab -->
+      <div class="tab-content active" id="currentSessionTab">
+        <div class="session-info">
+          <h4>📊 Research Progress</h4>
+          <p id="sessionTopic" class="session-topic">Topic: <span>Not detected yet</span></p>
+          <div id="sessionTimeline" class="timeline"></div>
+        </div>
+        <div class="session-actions">
+          <button id="endSessionBtn" class="btn btn-secondary">End Session</button>
+          <button id="exportSessionBtn" class="btn btn-secondary">Export Session</button>
+        </div>
+      </div>
+
+      <!-- History Tab -->
+      <div class="tab-content" id="historyTab">
+        <div id="sessionsList" class="sessions-list"></div>
+      </div>
+
+      <!-- Knowledge Map Tab -->
+      <div class="tab-content" id="mapTab">
+        <div class="map-controls">
+          <button id="exportMapBtn" class="btn btn-secondary">Export Mind Map</button>
+          <button id="exportReportBtn" class="btn btn-secondary">Generate Report</button>
+        </div>
+        <canvas id="knowledgeMap" class="knowledge-map-canvas"></canvas>
+        <div id="mapLegend" class="map-legend"></div>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div id="settingsPanel" class="settings-panel hidden">
+      <div class="settings-header">
+        <h3>⚙️ Settings</h3>
+        <button id="closeSettings" class="btn-close">✕</button>
+      </div>
+      <div class="settings-content">
+        <div class="setting-group">
+          <label for="summaryLength">Summary Length:</label>
+          <select id="summaryLength">
+            <option value="short">Short (3-5 points)</option>
+            <option value="medium" selected>Medium (5-7 points)</option>
+            <option value="long">Long (8-10 points)</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="takeawaysCount">Key Takeaways:</label>
+          <select id="takeawaysCount">
+            <option value="2">2 takeaways</option>
+            <option value="3" selected>3 takeaways</option>
+            <option value="5">5 takeaways</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label>
+            <input type="checkbox" id="showCharts" checked>
+            Generate charts from data
+          </label>
+        </div>
+        <div class="setting-group">
+          <label>
+            <input type="checkbox" id="showMetrics" checked>
+            <span data-i18n="showMetrics">Show reading metrics</span>
+          </label>
+        </div>
+        <div class="setting-group">
+          <label for="uiLanguage" data-i18n="interfaceLanguage">Interface Language:</label>
+          <select id="uiLanguage">
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="zh">🇨🇳 中文</option>
+          </select>
+        </div>
+        
+        <div class="setting-section">
+          <h3>🤖 Chrome Built-in AI Settings</h3>
+          <div class="setting-group">
+            <button id="checkAIStatus" class="btn btn-secondary" style="width: 100%;">
+              <span class="btn-icon">🔍</span>
+              Check AI APIs Status
+            </button>
+            <div id="aiStatusDisplay" style="margin-top: 12px; padding: 12px; background: #f9fafb; border-radius: 6px; font-size: 12px; display: none;"></div>
+            <small style="display: block; margin-top: 8px; color: #666; font-size: 11px;">
+              💡 For best results, use Chrome Dev/Canary with AI flags enabled:<br>
+              • <code>chrome://flags/#prompt-api-for-gemini-nano</code><br>
+              • <code>chrome://flags/#summarization-api-for-gemini-nano</code><br>
+              • <code>chrome://flags/#writer-api-for-gemini-nano</code>
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="loader" class="loader hidden">
+      <div class="spinner"></div>
+      <p>Analyzing page content...</p>
+    </div>
+
+    <div id="error" class="error hidden"></div>
+
+    <div id="results" class="results hidden">
+      <!-- Metrics Section -->
+      <section id="metricsSection" class="metrics-section">
+        <div class="metric-card">
+          <span class="metric-icon">⏱️</span>
+          <div class="metric-info">
+            <div class="metric-value" id="timeSaved">-</div>
+            <div class="metric-label">Time Saved</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon">📊</span>
+          <div class="metric-info">
+            <div class="metric-value" id="complexity">-</div>
+            <div class="metric-label">Complexity</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon">📖</span>
+          <div class="metric-info">
+            <div class="metric-value" id="readTime">-</div>
+            <div class="metric-label">Read Time</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="summary-section">
+        <h2>📝 Summary</h2>
+        <ul id="summaryList" class="bullet-list"></ul>
+      </section>
+
+      <section class="takeaways-section">
+        <h2 data-i18n="keyTakeaways">💡 Key Takeaways</h2>
+        <ol id="takeawaysList" class="takeaway-list"></ol>
+      </section>
+
+      <!-- Translation Section -->
+      <section class="translation-section" id="translationSection">
+        <div class="translation-header">
+          <h2 data-i18n="translatePage">🌐 Translate Page</h2>
+          <select id="targetLanguageSelect" class="language-select">
+            <option value="" data-i18n="selectLanguage">Select Language...</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="zh-CN">🇨🇳 中文</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="pt">🇵🇹 Português</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="hi">🇮🇳 हिन्दी</option>
+            <option value="it">🇮🇹 Italiano</option>
+          </select>
+          <button id="translateBtn" class="btn btn-secondary">
+            <span class="btn-icon">🌐</span>
+            <span data-i18n="translateButton">Translate</span>
+          </button>
+        </div>
+        
+        <div id="translatedContent" class="translated-content hidden">
+          <div class="translation-badge">
+            <span data-i18n="translated">✓ Translated</span>
+            <span id="translationInfo"></span>
+          </div>
+          
+          <div class="translation-toggle">
+            <button id="showOriginalBtn" class="toggle-btn">
+              <span data-i18n="showOriginal">Show Original</span>
+            </button>
+            <button id="showTranslationBtn" class="toggle-btn active">
+              <span data-i18n="showTranslation">Show Translation</span>
+            </button>
+          </div>
+
+          <div id="translationView" class="translation-view">
+            <h3 data-i18n="summary">Summary</h3>
+            <ul id="translatedSummaryList" class="bullet-list"></ul>
+            
+            <h3 data-i18n="keyTakeaways">Key Takeaways</h3>
+            <ol id="translatedTakeawaysList" class="takeaway-list"></ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chart Section -->
+      <section id="chartSection" class="chart-section hidden">
+        <h2>📊 Data Visualization</h2>
+        <canvas id="dataChart"></canvas>
+        <p id="chartDescription" class="chart-description"></p>
+      </section>
+
+      <!-- Chat with Spidey - AI Research Assistant (Before Export Options) -->
+      <section id="chatSectionResults" class="chat-section">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <div class="spidey-avatar">🕷️</div>
+            <div class="chat-header-info">
+              <h2>Chat with Spidey</h2>
+              <span class="chat-subtitle">AI Research Analyst</span>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <button id="clearChatBtnResults" class="btn-icon-small" title="Clear Chat">
+              🗑️
+            </button>
+            <button id="toggleChatResults" class="btn-toggle">Show</button>
+          </div>
+        </div>
+        
+        <div id="chatContainerResults" class="chat-container hidden">
+          <!-- Research Mode Selector -->
+          <div class="research-mode-selector">
+            <label>Research Mode:</label>
+            <select id="researchModeResults">
+              <option value="general">💬 General Research</option>
+              <option value="article">📄 Article Analysis</option>
+              <option value="image">📸 Image Analysis</option>
+              <option value="comparative">🔄 Comparative Analysis</option>
+              <option value="summary">📝 Summarization</option>
+              <option value="citation">📚 Citation & References</option>
+            </select>
+          </div>
+          
+          <div class="chat-messages" id="chatMessagesResults">
+            <div class="chat-message bot welcome-message">
+              <div class="message-avatar">🕷️</div>
+              <div class="message-content">
+                <h3>Welcome! I'm Spidey, your AI Research Analyst</h3>
+                <p>I can help you with:</p>
+                <ul class="capability-list">
+                  <li>🔍 <strong>Research Questions</strong> - Ask anything about your research topic</li>
+                  <li>📊 <strong>Data Analysis</strong> - Interpret charts, graphs, and statistics</li>
+                  <li>📸 <strong>Image Analysis</strong> - Analyze images, diagrams, and visualizations</li>
+                  <li>📝 <strong>Article Analysis</strong> - Deep dive into the scanned content</li>
+                  <li>🔄 <strong>Compare & Contrast</strong> - Compare different sources or ideas</li>
+                  <li>📚 <strong>Citations</strong> - Help with references and citations</li>
+                  <li>💡 <strong>Insights</strong> - Generate novel research insights</li>
+                </ul>
+                <div class="suggested-questions">
+                  <p><strong>Try asking:</strong></p>
+                  <button class="suggested-btn" data-question="Explain the key findings in simple terms">
+                    Explain the key findings
+                  </button>
+                  <button class="suggested-btn" data-question="What are the research gaps or limitations?">
+                    Research gaps?
+                  </button>
+                  <button class="suggested-btn" data-question="Suggest related topics to explore">
+                    Related topics?
+                  </button>
+                  <button class="suggested-btn" data-question="Generate research questions based on this article">
+                    Research questions?
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Image Upload Area -->
+          <div id="imageUploadAreaResults" class="image-upload-area hidden">
+            <div class="image-preview-container" id="imagePreviewContainerResults">
+              <img id="imagePreviewResults" class="image-preview" alt="Uploaded image">
+              <div class="image-info">
+                <span id="imageFileNameResults">image.jpg</span>
+                <button id="removeImageBtnResults" class="remove-image-btn">✕ Remove</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Drag & Drop Zone -->
+          <div id="dropZoneResults" class="drop-zone">
+            <div class="drop-zone-content">
+              <span class="drop-zone-icon">📸</span>
+              <p>Drop image here to analyze</p>
+              <span class="drop-zone-hint">Supports: JPG, PNG, GIF, WebP</span>
+            </div>
+          </div>
+          
+          <!-- Context Indicator -->
+          <div id="contextIndicatorResults" class="context-indicator hidden">
+            <span class="context-icon">📄</span>
+            <span class="context-text">Using article context</span>
+            <button id="toggleContextBtnResults" class="context-toggle">✓</button>
+          </div>
+          
+          <!-- Chat Input -->
+          <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+              <button id="attachImageBtnResults" class="attach-btn" title="Attach Image (📎)">
+                📎
+              </button>
+              <input type="file" id="imageInputResults" accept="image/*" style="display: none;">
+              
+              <div class="textarea-wrapper">
+                <textarea 
+                  id="chatInputResults" 
+                  placeholder="Ask Spidey anything about research, analysis, or upload an image..."
+                  rows="3"
+                ></textarea>
+                <div class="char-counter" id="charCounterResults">0 / 4000</div>
+              </div>
+              
+              <button id="sendChatBtnResults" class="send-btn" title="Send (Enter)">
+                <span class="send-icon">➤</span>
+              </button>
+            </div>
+            
+            <div class="chat-features">
+              <div class="feature-tags">
+                <span class="feature-tag">💡 Context-aware</span>
+                <span class="feature-tag">📸 Multimodal</span>
+                <span class="feature-tag">🔬 Research-focused</span>
+              </div>
+              <div class="keyboard-shortcuts">
+                <span class="shortcut">Enter to send</span>
+                <span class="shortcut">Shift+Enter for newline</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="export-section">
+        <button id="exportTxtBtn" class="btn btn-secondary">
+          <span class="btn-icon">📄</span>
+          Export as TXT
+        </button>
+        <button id="exportPdfBtn" class="btn btn-secondary">
+          <span class="btn-icon">📕</span>
+          Export as PDF
+        </button>
+        <button id="copyBtn" class="btn btn-secondary">
+          <span class="btn-icon">📎</span>
+          Copy to Clipboard
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="chart.min.js"></script>
+  <script src="jspdf.min.js"></script>
+  <script src="languages.js"></script>
+  <script src="translator.js"></script>
+  <script src="google-ai-service.js"></script>
+  <script src="research.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
+

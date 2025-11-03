@@ -328,7 +328,9 @@ class ResearchTracker {
     text += 'RESEARCH SESSION REPORT\n';
     text += '='.repeat(60) + '\n\n';
     text += `Topic: ${s.topic}\n`;
-    text += `Duration: ${Math.round((s.endTime || Date.now() - s.startTime) / (1000 * 60))} minutes\n`;
+    const sessionEnd = s.endTime ?? Date.now();
+    const durationMinutes = Math.round((sessionEnd - s.startTime) / (1000 * 60));
+    text += `Duration: ${durationMinutes} minutes\n`;
     text += `Pages Explored: ${s.pages.length}\n`;
     text += `Date: ${new Date(s.startTime).toLocaleString()}\n\n`;
     

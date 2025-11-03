@@ -34,12 +34,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 // Summarization function with metrics and chart generation
 async function summarizeContent(pageData, settings = {}, aiSummary = null) {
   const { title, content, url, metaDescription } = pageData;
-  
+  const originalContent = typeof content === 'string' ? content : '';
+
   // If AI summary is provided, use it directly
   if (aiSummary && Array.isArray(aiSummary) && aiSummary.length > 0) {
     // Calculate reading metrics
-    const wordCount = content.split(/\s+/).length;
-    const metrics = calculateMetrics(content, wordCount);
+    const wordCount = countWords(originalContent);
+    const metrics = calculateMetrics(originalContent, wordCount);
     
     // Generate takeaways from the AI summary or content
     const takeaways = generateTakeaways(aiSummary, content, settings.takeawaysCount || 3);
@@ -59,7 +60,7 @@ async function summarizeContent(pageData, settings = {}, aiSummary = null) {
         title,
         url,
         wordCount: wordCount,
-        sentenceCount: content.split(/[.!?]+/).filter(s => s.trim().length > 0).length
+        sentenceCount: countSentences(originalContent)
       }
     };
   }
@@ -83,7 +84,7 @@ async function summarizeContent(pageData, settings = {}, aiSummary = null) {
   ];
   
   // Clean content before processing
-  const cleanedContent = content.split('\n').filter(line => {
+  const cleanedContent = originalContent.split('\n').filter(line => {
     const trimmed = line.trim();
     return trimmed.length > 0 && !unwantedPatterns.some(pattern => pattern.test(trimmed));
   }).join('\n');
@@ -168,8 +169,9 @@ async function summarizeContent(pageData, settings = {}, aiSummary = null) {
   }
   
   // Calculate reading metrics
-  const wordCount = content.split(/\s+/).length;
-  const metrics = calculateMetrics(content, wordCount);
+  const wordCount = countWords(originalContent);
+  const metrics = calculateMetrics(originalContent, wordCount);
+  const sentenceCount = countSentences(cleanedContent || originalContent);
   
   // Simple scoring algorithm for sentence importance
   const scoredSentences = validSentences.map((sentence, index) => {
@@ -415,7 +417,7 @@ async function summarizeContent(pageData, settings = {}, aiSummary = null) {
       title,
       url,
       wordCount: wordCount,
-      sentenceCount: sentences.length
+      sentenceCount: sentenceCount
     }
   };
 }
@@ -897,4 +899,20 @@ function generateKeywordFrequencyChart(content) {
   
   // If we don't have enough keywords, return null to hide chart
   return null;
+}
+
+function countWords(text) {
+  if (!text) return 0;
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter(Boolean).length;
+}
+
+function countSentences(text) {
+  if (!text) return 0;
+  return text
+    .split(/[.!?]+/)
+    .map(segment => segment.trim())
+    .filter(Boolean)
+    .length;
 }

@@ -1,5 +1,12 @@
 // Content script to extract page content
 
+function countWords(text) {
+  if (!text) return 0;
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter(Boolean).length;
+}
+
 function extractPageContent() {
   // Get page title
   const title = document.title;
@@ -125,7 +132,7 @@ function extractPageContent() {
     title,
     url,
     contentLength: content.length,
-    wordCount: content.split(/\s+/).length,
+    wordCount: countWords(content),
     firstChars: content.substring(0, 200)
   });
   
@@ -134,7 +141,7 @@ function extractPageContent() {
     url,
     content,
     metaDescription,
-    wordCount: content.split(/\s+/).length
+    wordCount: countWords(content)
   };
 }
 
